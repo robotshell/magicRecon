@@ -1,24 +1,24 @@
 #!/bin/bash
+set -e
 
-. ./configuration.cfg
+BOLD=$(tput bold 2>/dev/null || true)
+YELLOW=$(tput setaf 3 2>/dev/null || true)
+MAGENTA=$(tput setaf 5 2>/dev/null || true)
+CYAN=$(tput setaf 6 2>/dev/null || true)
+NORMAL=$(tput sgr0 2>/dev/null || true)
 
-BOLD=$(tput bold)
-YELLOW=$(tput setaf 3)
-MAGENTA=$(tput setaf 5)
-CYAN=$(tput setaf 6)
-NORMAL=$(tput sgr0)
-
-printf "${BOLD}${YELLOW}##########################################################\n"
-printf "##### Welcome to the MagicRecon dependency installer #####\n"
-printf "##########################################################\n\n${NORMAL}"
+printf "${BOLD}${YELLOW}\n[*] MagicRecon installer\n\n${NORMAL}"
 
 sudo apt-get -y update
 
-printf "${BOLD}${MAGENTA}Installing programming languages and essential packages\n${NORMAL}"
-sudo apt-get install -y python3-pip dnspython golang cargo html2text whatweb theharvester nmap dirsearch sqlmap cargo subjack
+printf "${BOLD}${MAGENTA}[*] Installing base packages\n${NORMAL}"
+sudo apt-get install -y python3-pip python3-venv golang cargo git whois dnsutils \
+  html2text whatweb theharvester nmap dirsearch sqlmap subjack figlet
 
-printf "${BOLD}${MAGENTA}Cloning repositories and installing dependencies\n${NORMAL}"
-cd $HOME
+printf "${BOLD}${MAGENTA}[*] Installing python tools\n${NORMAL}"
+pip3 install --break-system-packages arjun mailspoof
+
+cd "$HOME"
 mkdir -p tools
 cd tools
 
@@ -27,76 +27,61 @@ declare -A REPOS=(
   ["ssl-checker"]="https://github.com/narbehaj/ssl-checker"
   ["cloud_enum"]="https://github.com/initstring/cloud_enum"
   ["GitDorker"]="https://github.com/obheda12/GitDorker"
-  ["robotScraper"]="https://github.com/robotshell/robotScraper.git"
-  ["nuclei-templates"]="https://github.com/projectdiscovery/nuclei-templates.git"
+  ["robotScraper"]="https://github.com/robotshell/robotScraper"
+  ["nuclei-templates"]="https://github.com/projectdiscovery/nuclei-templates"
   ["SecLists"]="https://github.com/danielmiessler/SecLists"
-  ["Corsy"]="https://github.com/s0md3v/Corsy.git"
-  ["SecretFinder"]="https://github.com/m4ll0k/SecretFinder.git"
+  ["Corsy"]="https://github.com/s0md3v/Corsy"
+  ["SecretFinder"]="https://github.com/m4ll0k/SecretFinder"
   ["CMSeeK"]="https://github.com/Tuhinshubhra/CMSeeK"
-  ["findomain"]="https://github.com/findomain/findomain.git"
-  ["hacks"]="https://github.com/tomnomnom/hacks"
   ["Bolt"]="https://github.com/s0md3v/Bolt"
+  ["byp4xx"]="https://github.com/lobuhi/byp4xx"
+  ["shcheck"]="https://github.com/santoru/shcheck"
+  ["findomain"]="https://github.com/findomain/findomain"
   ["Gf-Patterns"]="https://github.com/1ndianl33t/Gf-Patterns"
 )
 
-for repo in "${!REPOS[@]}"; do
-  printf "${CYAN}Cloning ${repo}\n${NORMAL}"
-  git clone "${REPOS[$repo]}"
-  cd "$repo"
-  if [ -f requirements.txt ]; then
-    pip3 install -r requirements.txt --break-system-packages
+for name in "${!REPOS[@]}"; do
+  if [ -d "$name" ]; then
+    printf "${CYAN}[+] Updating %s\n${NORMAL}" "$name"
+    git -C "$name" pull --quiet || true
+  else
+    printf "${CYAN}[+] Cloning %s\n${NORMAL}" "$name"
+    git clone --depth 1 "${REPOS[$name]}" "$name"
   fi
-  cd ..
+  if [ -f "$name/requirements.txt" ]; then
+    pip3 install --break-system-packages -r "$name/requirements.txt" || true
+  fi
 done
 
-pip3 install arjun
+printf "${CYAN}[+] Building findomain\n${NORMAL}"
+( cd findomain && cargo build --release && sudo cp target/release/findomain /usr/local/bin/ )
 
-printf "${CYAN}Building findomain\n${NORMAL}"
-cd findomain
-cargo build --release
-sudo cp target/release/findomain /usr/bin/
-cd ..
-
-printf "${CYAN}Building anti-burl\n${NORMAL}"
-cd hacks/anti-burl/
-go build main.go
-sudo mv main ~/go/bin/anti-burl
-cd ../..
-
-mkdir -p ~/.gf
-cp -r Gf-Patterns/* ~/.gf
-
-printf "${BOLD}${MAGENTA}Installing GO tools\n${NORMAL}"
+printf "${BOLD}${MAGENTA}[*] Installing go tools\n${NORMAL}"
 declare -a GO_TOOLS=(
-  "github.com/OWASP/Amass/v3/..."
-  "github.com/michenriksen/aquatone"
-  "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"
-  "github.com/hakluke/hakrawler"
-  "github.com/tomnomnom/anew"
-  "github.com/projectdiscovery/httpx/cmd/httpx"
-  "github.com/projectdiscovery/notify/cmd/notify"
-  "github.com/projectdiscovery/nuclei/v2/cmd/nuclei"
-  "github.com/lc/gau"
-  "github.com/tomnomnom/gf"
-  "github.com/tomnomnom/qsreplace"
-  "github.com/hahwul/dalfox/v2"
-  "github.com/tomnomnom/hacks/html-tool"
-  "github.com/tomnomnom/waybackurls"
+  "github.com/owasp-amass/amass/v4/...@master"
+  "github.com/michenriksen/aquatone@latest"
+  "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+  "github.com/hakluke/hakrawler@latest"
+  "github.com/tomnomnom/anew@latest"
+  "github.com/projectdiscovery/httpx/cmd/httpx@latest"
+  "github.com/projectdiscovery/notify/cmd/notify@latest"
+  "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+  "github.com/lc/gau/v2/cmd/gau@latest"
+  "github.com/tomnomnom/gf@latest"
+  "github.com/tomnomnom/qsreplace@latest"
+  "github.com/hahwul/dalfox/v2@latest"
+  "github.com/tomnomnom/waybackurls@latest"
 )
 
 for tool in "${GO_TOOLS[@]}"; do
-  printf "${CYAN}Installing $(basename $tool)\n${NORMAL}"
-  go install "$tool@latest"
-  sudo cp "$HOME/go/bin/$(basename $tool)" /usr/local/bin/
+  base=$(basename "${tool%@*}")
+  printf "${CYAN}[+] Installing %s\n${NORMAL}" "$base"
+  go install "$tool" || true
+  [ -f "$HOME/go/bin/$base" ] && sudo cp "$HOME/go/bin/$base" /usr/local/bin/
 done
 
-echo 'source $GOPATH/src/github.com/tomnomnom/gf/gf-completion.bash' >> ~/.bashrc
-cp -r ~/go/src/github.com/tomnomnom/gf/examples ~/.gf
+mkdir -p ~/.gf
+cp -r Gf-Patterns/*.json ~/.gf 2>/dev/null || true
+[ -d ~/go/pkg/mod/github.com/tomnomnom ] && find ~/go/pkg/mod/github.com/tomnomnom -name '*.json' -path '*gf*examples*' -exec cp {} ~/.gf \; 2>/dev/null || true
 
-printf "${CYAN}Installing MailSpoof\n${NORMAL}"
-sudo pip3 install mailspoof
-
-printf "${CYAN}Installing Shcheck\n${NORMAL}"
-git clone https://github.com/santoru/shcheck
-
-printf "${BOLD}${YELLOW}Installation completed successfully!\n${NORMAL}"
+printf "${BOLD}${YELLOW}\n[*] Done. Edit config.ini before running magicrecon.py\n${NORMAL}"
