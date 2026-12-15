@@ -15,6 +15,26 @@ __version__ = "4.0.0"
 USE_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 DOMAIN_RE = re.compile(r"^(?=.{1,253}$)([a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$")
 
+REQUIRED_BINARIES = [
+    "whois", "dig", "whatweb", "theHarvester", "aquatone", "nmap", "dirsearch",
+    "sqlmap", "subjack", "mailspoof", "arjun", "subfinder", "amass", "httpx",
+    "nuclei", "gau", "gf", "qsreplace", "dalfox", "anew", "hakrawler",
+    "findomain", "notify",
+]
+
+REQUIRED_SCRIPTS = [
+    ("Asnlookup", "asnlookup.py"),
+    ("ssl-checker", "ssl_checker.py"),
+    ("cloud_enum", "cloud_enum.py"),
+    ("GitDorker", "GitDorker.py"),
+    ("robotScraper", "robotscraper.py"),
+    ("Corsy", "corsy.py"),
+    ("SecretFinder", "SecretFinder.py"),
+    ("Bolt", "bolt.py"),
+    ("shcheck", "shcheck.py"),
+    ("byp4xx", "byp4xx.py"),
+]
+
 
 def paint(code):
     return f"\033[{code}m" if USE_COLOR else ""
@@ -139,6 +159,43 @@ class Recon:
             subprocess.run(f'printf "[+] %s\\n" {shlex.quote(label)} | notify -silent', shell=True)
             subprocess.run(f"cat {q} | notify -silent", shell=True)
         self.pending.clear()
+
+    def check(self):
+        info("checking dependencies\n")
+        ok = miss = 0
+
+        print(f"{BOLD}binaries{RESET}")
+        for name in sorted(REQUIRED_BINARIES):
+            if shutil.which(name):
+                print(f"  {GREEN}ok{RESET}      {name}")
+                ok += 1
+            else:
+                print(f"  {RED}missing{RESET} {name}")
+                miss += 1
+
+        print(f"\n{BOLD}scripts{RESET} {DIM}({self.tools}){RESET}")
+        for folder, filename in REQUIRED_SCRIPTS:
+            path = self.script(folder, filename)
+            if os.path.exists(path):
+                print(f"  {GREEN}ok{RESET}      {folder}/{filename}")
+                ok += 1
+            else:
+                print(f"  {RED}missing{RESET} {folder}/{filename}")
+                miss += 1
+
+        print(f"\n{BOLD}config{RESET}")
+        for label, value in (("github_token", self.github_token), ("burp_collaborator", self.collaborator),
+                             ("dns_dictionary", self.dns_dict), ("dictionary", self.wordlist)):
+            if value:
+                print(f"  {GREEN}set{RESET}     {label}")
+            else:
+                print(f"  {YELLOW}unset{RESET}   {label}")
+
+        print()
+        if miss:
+            warn(f"{ok} found, {miss} missing. Run ./install.sh or install the missing tools")
+        else:
+            info(f"all {ok} dependencies found")
 
     def workdir(self, domain, phase):
         path = self.root / domain / phase
@@ -479,6 +536,7 @@ def parse_args():
     p.add_argument("-n", "--notify", action="store_true", help="send results through notify")
     p.add_argument("-c", "--config", default="config.ini", help="config file (default config.ini)")
     p.add_argument("-D", "--dry-run", action="store_true", help="print commands without running them")
+    p.add_argument("--check", action="store_true", help="check that the required tools are installed")
     p.add_argument("--version", action="version", version=f"magicRecon {__version__}")
     return p, p.parse_args()
 
@@ -487,6 +545,13 @@ def main():
     parser, args = parse_args()
     banner()
 
+    cfg = load_config(os.path.expanduser(args.config))
+    recon = Recon(cfg, args)
+
+    if args.check:
+        recon.check()
+        return
+
     if not (args.domain or args.wildcard or args.list):
         parser.print_help()
         die("specify a target: -d domain, -w wildcard or -l list")
@@ -494,9 +559,6 @@ def main():
     for value in (args.domain, args.wildcard):
         if value and not valid_domain(value):
             die(f"invalid domain: {value}")
-
-    cfg = load_config(os.path.expanduser(args.config))
-    recon = Recon(cfg, args)
 
     try:
         if args.wildcard and not args.massive:
