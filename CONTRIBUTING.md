@@ -1,12 +1,10 @@
-# Contribution & License :family:
+## 🤝 Contribution & License
 
-You can contribute in following ways:
+Contributions are welcome. You can help by:
 
-- [Report bugs & add issues](https://github.com/robotshell/magicRecon/issues).
-- Fix something and open a pull request.
-- Give suggestions **(Ideas)** to make it better.
-- Spread the word.
+- [Reporting bugs or opening issues](https://github.com/robotshell/magicRecon/issues)
+- Fixing something and opening a pull request
+- Suggesting ideas and new features to make the tool better
+- Spreading the word
 
-Do you want to have a conversation in private? email me : robotshell@protonmail.com
-
-***MagicRecon*** is licensed under [GPL-3.0 License](https://github.com/robotshell/magicRecon/blob/master/LICENSE)
+Before opening an issue, please include your OS, the command you ran and the full output, so it is easier to reproduce. For anything you would rather discuss in private, email me at **robotshell@protonmail.com**.
