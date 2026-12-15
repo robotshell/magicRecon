@@ -75,7 +75,17 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer pulls every dependency into `~/tools` and installs the Go and Python tools. Python 3.9 or newer is required.
+Python 3.9 or newer is required. The installer:
+
+- Checks the prerequisites (git, go, cargo, pip) before starting
+
+- Pulls every dependency into `~/tools`, updating repos that are already cloned
+
+- Adds the Go and cargo bin directories to your `PATH`
+
+- Keeps going when a single tool fails and prints a summary of what didn't install at the end
+
+After it finishes, open a new shell (or `source ~/.bashrc`) so the new `PATH` takes effect.
 
 ## ⚙️ Configuration
 Open `config.ini` and set your own values:
@@ -102,6 +112,15 @@ threads = 50
 
 Steps that need a key or a wordlist (GitHub dorks, SSRF, Amass bruteforce) are skipped with a warning when the value is empty, so you can start without filling everything in.
 
+## ✅ Check your setup
+Before the first scan, verify every tool is in place:
+
+```bash
+python3 magicrecon.py --check
+```
+
+It lists each required binary and external script as `ok` or `missing`, shows which config values are set, and tells you how many dependencies are still missing. A step whose tool is missing is skipped at runtime, so the scan never dies halfway, but `--check` lets you see the gaps up front.
+
 ## 🛠️ Usage
 ```
 python3 magicrecon.py [target] [mode] [options]
@@ -123,6 +142,7 @@ Options:
   -n, --notify            send results through notify
   -c, --config FILE       config file (default config.ini)
   -D, --dry-run           print commands without running them
+  --check                 check that the required tools are installed
   --version               show version
 ```
 
@@ -197,7 +217,8 @@ A step is skipped, with a warning, when a tool or a required value is missing, a
 
 ## ✅ To do
 - [x] Rewrite in Python
-- [x] Dependency checks and dry-run mode
+- [x] Dependency checks (--check), preflight and dry-run mode
+- [x] Hardened installer with prerequisite checks and PATH setup
 - [x] Integrate robotScraper with sitemap support
 - [ ] Save results as HTML/JSON reports
 - [ ] Check if found emails are leaked
